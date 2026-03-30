@@ -11,25 +11,26 @@ export default $config({
   },
   async run() {
     // Remember: We only have to define fields we want to index on.
-    // Field ref is a 'namespaced' type & location for indexing:
-    //  type + addressCountry + addressStateProvince.
-    // Field id is a unique CUID.
     const dev = false;
     const eventsTable = new sst.aws.Dynamo("Events", {
       fields: {
-        ns: "string",
-        id: "string",  
-        startDate: "number",
-        endDate: "number",
-        distanceMin: "number",
-        distanceMax: "number",
+        Ns: "string", // event_type~~country_code
+        Id: "string", // CUID
+        StartDate: "number",
+        EndDate: "number",
+        DistanceMin: "number",
+        DistanceMax: "number",
+        Date: "number",
+        AddressAdministrativeAreaIdx: "string", // event_type~~country_code~~administrative_area
       },
-      primaryIndex: { hashKey: "ns", rangeKey: "id" },
+      primaryIndex: { hashKey: "Ns", rangeKey: "Id" },
       globalIndexes: {
-        StartDateIndex: { hashKey: "startDate" },
-        EndDateIndex: { hashKey: "endDate" },
-        DistanceMinIndex: { hashKey: "distanceMin" },
-        DistanceMaxIndex: { hashKey: "distanceMax" },
+        StartDateIndex: { hashKey: "Ns", rangeKey: "StartDate" },
+        DateIndex: { hashKey: "Ns", rangeKey: "Date" },
+        EndDateIndex: { hashKey: "Ns", rangeKey: "EndDate" },
+        DistanceMinIndex: { hashKey: "Ns", rangeKey: "DistanceMin" },
+        DistanceMaxIndex: { hashKey: "Ns", rangeKey: "DistanceMax" },
+        AddressAdministrativeAreaIndex: { hashKey: "AddressAdministrativeAreaIdx", rangeKey: "Date" },
       }
     });
 
@@ -59,13 +60,34 @@ export default $config({
       environment: { RUST_LOG: "info" },
     });
 
-    api.route("GET /events", {
+    /* Path segments must match [\w-]+ (word chars + hyphens — the regex http_router uses for {param}).
+    So eventType (event_type) can't carry a space or %20 in the path. Send TrailRun, not Trail Run.
+    This is fine because the events service runs the value through normalize (whitespace-strip + lowercase)
+    before building Ns — but note a hyphen is not stripped by normalize, so trail-run and trailrun are different
+    namespaces. The client should send the whitespace-free form of whatever was used at save time.
+    */
+    api.route("GET /events/{eventType}/{countryCode}", {
       runtime: "provided.al2023",
       handler: "bootstrap",
       bundle: "services/apps/public-api/target/lambda/public-api",
       dev,
       permissions: [{ actions: ["lambda:InvokeFunction"], resources: [eventsService.arn] }],
-      environment: { EVENTS_LAMBDA_ARN: eventsService.arn, RUST_LOG: "info" },
+      environment: {
+        EVENTS_LAMBDA_ARN: eventsService.arn,
+        RUST_LOG: "info",
+      },
+    });
+
+    api.route("POST /events", {
+      runtime: "provided.al2023",
+      handler: "bootstrap",
+      bundle: "services/apps/public-api/target/lambda/public-api",
+      dev,
+      permissions: [{ actions: ["lambda:InvokeFunction"], resources: [eventsService.arn] }],
+      environment: {
+        EVENTS_LAMBDA_ARN: eventsService.arn,
+        RUST_LOG: "info",
+      },
     });
 
     return {

@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "services/apps/public-api",
     "services/apps/events",
-    "services/packages/core",
+    "services/packages/base",
     "services/packages/lambda-client",
 ]
 
@@ -26,6 +26,7 @@ prost-types = "0.12"
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1"
+serde_dynamo = { version = "4", features = ["aws-sdk-dynamodb+1"] }
 
 # Error handling
 thiserror = "1.0"
@@ -35,8 +36,10 @@ anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-[workspace.dependencies.core]
-path = "services/packages/core"
+cuid2 = "^0.1.6"
+
+[workspace.dependencies.base]
+path = "services/packages/base"
 
 [workspace.dependencies.lambda-client]
 path = "services/packages/lambda-client"

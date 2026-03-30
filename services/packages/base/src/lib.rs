@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub mod models;
+pub mod services;
 
 #[derive(Error, Debug)]
 pub enum AppError {
@@ -28,7 +29,6 @@ impl ErrorResponse {
     }
 }
 
-/// Common utilities
 pub mod utils {
     use std::env;
 
@@ -38,5 +38,28 @@ pub mod utils {
 
     pub fn get_env_var_or(key: &str, default: &str) -> String {
         env::var(key).unwrap_or_else(|_| default.to_string())
+    }
+
+    pub mod functional {
+      #[macro_export]
+      macro_rules! partial {
+      ($f:expr, [$($bound:expr),+ $(,)?], [$($rest:ident),* $(,)?]) => {
+          move |$($rest),*| $f($($bound.clone()),*, $($rest),*)
+      };
+      ($f:expr, [$($bound:expr),+ $(,)?]) => {
+          move |arg| $f($($bound.clone()),*, arg)
+      };
+    }
+
+    #[macro_export]
+    macro_rules! partial_right {
+      ($f:expr, [$($bound:expr),+ $(,)?], [$($rest:ident),* $(,)?]) => {
+          move |$($rest),*| $f($($rest),*, $($bound.clone()),*)
+      };
+      ($f:expr, [$($bound:expr),+ $(,)?]) => {
+          move |arg| $f(arg, $($bound.clone()),*)
+      };
+    }
+
     }
 }
