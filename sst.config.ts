@@ -25,6 +25,7 @@ export default $config({
       },
       primaryIndex: { hashKey: "Ns", rangeKey: "Id" },
       globalIndexes: {
+        IdIndex: { hashKey: "Id" },
         StartDateIndex: { hashKey: "Ns", rangeKey: "StartDate" },
         DateIndex: { hashKey: "Ns", rangeKey: "Date" },
         EndDateIndex: { hashKey: "Ns", rangeKey: "EndDate" },

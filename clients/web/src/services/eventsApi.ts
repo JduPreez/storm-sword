@@ -15,6 +15,14 @@ export interface ListEventsResponse {
   nextToken: string;
 }
 
+export interface GetEventRequest {
+  eventId: string;
+}
+
+export interface GetEventResponse {
+  event: SsEvent;
+}
+
 const toIso =
   R.cond<[DateTime | undefined], string | null>([
     [R.isNil, R.always(null)],
@@ -46,6 +54,11 @@ export const transformListEventsResponse = (response: ListEventsResponse): ListE
   events: response.events.map(toSsEvent),
 });
 
+export const transformGetEventResponse = (response: GetEventResponse): GetEventResponse => ({
+  ...response,
+  event: toSsEvent(response.event),
+});
+
 export const eventsApi = api.injectEndpoints({
   endpoints: (builder) => ({
     listEvents: builder.query<ListEventsResponse, ListEventsRequest>({
@@ -55,7 +68,14 @@ export const eventsApi = api.injectEndpoints({
       }),
       transformResponse: transformListEventsResponse,
     }),
+    getEvent: builder.query<GetEventResponse, GetEventRequest>({
+      query: ({ eventId, ...params }) => ({
+        url: `events/${encodeURIComponent(eventId)}`,
+        params,
+      }),
+      transformResponse: transformGetEventResponse,
+    }),
   }),
 });
 
-export const { useListEventsQuery } = eventsApi;
+export const { useListEventsQuery, useGetEventQuery } = eventsApi;

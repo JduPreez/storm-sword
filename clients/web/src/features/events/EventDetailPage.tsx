@@ -1,13 +1,13 @@
 import { Button, Col, Descriptions, Flex, Image, Result, Row, Spin, Tag, Typography, theme } from 'antd'
 import { Link, useParams } from 'react-router'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, formatEventDate } from './display'
-import { useGetEventQuery } from '../../services/eventsApi' // './eventsApi'
+import { useGetEventQuery } from '../../services/eventsApi'
 
 const { Title, Paragraph } = Typography
 
 function EventDetailPage() {
   const { eventId = '' } = useParams();
-  const { data: event, isLoading, error } = useGetEventQuery(eventId);
+  const { data, isLoading, error } = useGetEventQuery({ eventId });
   // react-router's <Link> is a plain <a>, which antd doesn't style, so take the
   // link colour from the theme.
   const { token } = theme.useToken();
@@ -15,6 +15,8 @@ function EventDetailPage() {
   if (isLoading) {
     return <Spin />;
   }
+
+  const event = data?.event;
 
   if (error || !event) {
     return (

@@ -22,6 +22,5 @@ mkdir -p services/apps/events/target/lambda/events
 cp target/$TARGET/release/public-api services/apps/public-api/target/lambda/public-api/bootstrap
 cp target/$TARGET/release/events services/apps/events/target/lambda/events/bootstrap
 
-touch sst.config.ts
-
 echo "Build complete!"
+echo "Run 'sst deploy' to deploy the new binaries (this also works while 'sst dev' is running)."

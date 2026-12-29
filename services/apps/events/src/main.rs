@@ -1,4 +1,3 @@
-use anyhow::Ok;
 use aws_sdk_dynamodb::{types::AttributeValue, Client as DynamoClient};
 use cuid2::cuid;
 use lambda_runtime::{run, service_fn, Error, LambdaEvent};
@@ -128,41 +127,36 @@ async fn get_event(
 ) -> Result<GetEventResponse, Error> {
   info!("Querying an event for id={}", req.event_id);
 
-  let mut query = client
+  // `Id` is only the base table's range key, so looking an event up without its
+  // `Ns` has to go through the `IdIndex` GSI (see `sst.config.ts`).
+  let result = client
     .query()
     .table_name(table_name)
+    .index_name("IdIndex")
     .key_condition_expression("Id = :id")
-    .expression_attribute_values(":id", AttributeValue::S(req.event_id));
+    .expression_attribute_values(":id", AttributeValue::S(req.event_id))
+    .send()
+    .await?;
 
-  let result = query.send().await?;
   let items = result.items.unwrap_or_default();
-
-  let item: Event = serde_dynamo::from_items<_, EventDao>(items)?
+  let event = serde_dynamo::from_items::<_, EventDao>(items)?
     .into_iter()
-    .map(Event::from)
-    .collect()
-    .first();
+    .next()
+    .map(Event::from);
 
-  match item {
-    Some(event) => {
-      Ok(GetEventResponse {
-        event: Some(event),
-        response: ResponseInfo {
-          status: 200,
-          message: "Event found".to_string(),
-        }
-      });
+  let message = if event.is_some() {
+    "Event found"
+  } else {
+    "Event not found"
+  };
+
+  Ok(GetEventResponse {
+    event,
+    response: ResponseInfo {
+      status: 200,
+      message: message.to_string(),
     },
-    None => {
-      Ok(GetEventResponse {
-        event: None,
-        response: ResponseInfo {
-          status: 200,
-          message: "Event not found".to_string(),
-        }
-      });
-    },
-  }
+  })
 }
 
 async fn save_event(
